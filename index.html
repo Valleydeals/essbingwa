@@ -1,0 +1,896 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#079b37">
+
+<title>Esther Bingwa Services | Data, SMS & Minutes</title>
+
+<meta name="description" content="Buy affordable Safaricom data bundles, minutes and SMS. Access airtime conversion and Bonga points services through Esther Bingwa Services.">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --green: #079b37;
+    --dark-green: #057329;
+    --light-green: #eaffef;
+    --black: #17221a;
+    --grey: #68756b;
+    --white: #ffffff;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f6faf6;
+    color: var(--black);
+    line-height: 1.6;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+/* HEADER */
+
+header {
+    background: white;
+    padding: 15px 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 12px #0000000c;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--green);
+}
+
+.logo span {
+    color: var(--black);
+}
+
+nav {
+    display: flex;
+    gap: 23px;
+    align-items: center;
+}
+
+nav a {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+nav a:hover {
+    color: var(--green);
+}
+
+.auth-buttons {
+    display: flex;
+    gap: 9px;
+}
+
+.btn {
+    display: inline-block;
+    padding: 10px 17px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: bold;
+    border: none;
+}
+
+.btn-green {
+    background: var(--green);
+    color: white;
+}
+
+.btn-green:hover {
+    background: var(--dark-green);
+}
+
+.btn-outline {
+    border: 1px solid var(--green);
+    color: var(--green);
+    background: white;
+}
+
+/* HERO */
+
+.hero {
+    padding: 75px 7%;
+    background: linear-gradient(120deg, #e5ffeb, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 35px;
+}
+
+.hero-content {
+    max-width: 580px;
+}
+
+.tag {
+    display: inline-block;
+    padding: 6px 13px;
+    background: #d2f8dc;
+    color: var(--dark-green);
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 30px;
+    margin-bottom: 18px;
+}
+
+.hero h1 {
+    font-size: clamp(34px, 5vw, 55px);
+    line-height: 1.13;
+    margin-bottom: 18px;
+}
+
+.hero h1 span {
+    color: var(--green);
+}
+
+.hero p {
+    color: var(--grey);
+    font-size: 16px;
+    margin-bottom: 25px;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.hero-card {
+    background: white;
+    padding: 30px;
+    border-radius: 18px;
+    box-shadow: 0 12px 35px #08752b18;
+    width: 310px;
+    text-align: center;
+}
+
+.hero-card .emoji {
+    font-size: 65px;
+}
+
+.hero-card h3 {
+    color: var(--green);
+    margin: 10px 0;
+}
+
+.hero-card p {
+    font-size: 13px;
+    margin: 0;
+}
+
+/* TRUST BAR */
+
+.trust-bar {
+    background: var(--green);
+    color: white;
+    padding: 17px 6%;
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+/* GENERAL SECTIONS */
+
+section {
+    padding: 65px 6%;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.section-heading h2 {
+    font-size: 30px;
+    margin-bottom: 7px;
+}
+
+.section-heading p {
+    color: var(--grey);
+    font-size: 14px;
+}
+
+/* SERVICE CARDS */
+
+.services-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.service-card {
+    background: white;
+    padding: 25px 18px;
+    border-radius: 13px;
+    text-align: center;
+    border: 1px solid #e9f1e9;
+    transition: 0.2s;
+}
+
+.service-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--green);
+}
+
+.service-icon {
+    font-size: 35px;
+    margin-bottom: 12px;
+}
+
+.service-card h3 {
+    font-size: 16px;
+    margin-bottom: 7px;
+}
+
+.service-card p {
+    color: var(--grey);
+    font-size: 12px;
+    margin-bottom: 14px;
+}
+
+/* OFFERS */
+
+.offers-section {
+    background: #eff8ef;
+}
+
+.offer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.offer-card {
+    background: white;
+    padding: 22px;
+    border-radius: 13px;
+    box-shadow: 0 4px 15px #00000007;
+}
+
+.offer-card h3 {
+    color: var(--green);
+    border-bottom: 2px solid #e8f6e9;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+}
+
+.offer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 13px;
+}
+
+.offer strong {
+    color: var(--green);
+    white-space: nowrap;
+}
+
+.validity {
+    color: var(--grey);
+    font-size: 11px;
+}
+
+.offer-card .btn {
+    width: 100%;
+    margin-top: 17px;
+    text-align: center;
+}
+
+/* OTHER SERVICES */
+
+.other-services {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.other-card {
+    background: white;
+    border-radius: 14px;
+    padding: 28px;
+    border-left: 5px solid var(--green);
+    box-shadow: 0 4px 18px #00000008;
+}
+
+.other-card h3 {
+    margin-bottom: 10px;
+}
+
+.other-card p {
+    color: var(--grey);
+    font-size: 14px;
+    margin-bottom: 17px;
+}
+
+/* HOW TO BUY */
+
+.steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.step {
+    background: white;
+    padding: 23px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.step-number {
+    background: var(--light-green);
+    color: var(--green);
+    font-size: 23px;
+    font-weight: bold;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 13px;
+}
+
+/* PAYMENT */
+
+.payment-box {
+    background: var(--light-green);
+    padding: 35px 20px;
+    text-align: center;
+    border-radius: 15px;
+}
+
+.till-number {
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--green);
+    letter-spacing: 3px;
+    margin: 12px 0;
+}
+
+.copy-btn {
+    border: none;
+    background: var(--green);
+    color: white;
+    padding: 11px 22px;
+    border-radius: 7px;
+    font-weight: bold;
+}
+
+/* FOOTER */
+
+footer {
+    background: #132019;
+    color: white;
+    padding: 45px 6% 20px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+footer h3 {
+    margin-bottom: 12px;
+}
+
+footer p,
+footer a {
+    color: #bdc9bf;
+    font-size: 13px;
+}
+
+footer a {
+    display: block;
+    margin: 7px 0;
+}
+
+.footer-bottom {
+    border-top: 1px solid #ffffff20;
+    padding-top: 18px;
+    text-align: center;
+    font-size: 12px;
+    color: #bdc9bf;
+}
+
+/* MOBILE */
+
+@media(max-width: 800px) {
+    nav {
+        display: none;
+    }
+
+    .hero {
+        padding: 48px 6%;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .hero-card {
+        width: 100%;
+    }
+
+    .services-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .offer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .other-services {
+        grid-template-columns: 1fr;
+    }
+
+    .steps {
+        grid-template-columns: 1fr;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-buttons .btn {
+        padding: 9px 11px;
+        font-size: 11px;
+    }
+
+    .logo {
+        font-size: 15px;
+    }
+}
+
+@media(max-width: 380px) {
+    .services-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+
+<header>
+    <a href="index.html" class="logo">
+        ESTHER <span>BINGWA SERVICES</span>
+    </a>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="#services">Services</a>
+        <a href="#offers">Offers</a>
+        <a href="#how-to-buy">How to Buy</a>
+    </nav>
+
+    <div class="auth-buttons">
+        <a href="login.html" class="btn btn-outline">Login</a>
+        <a href="register.html" class="btn btn-green">Register</a>
+    </div>
+</header>
+
+<!-- HERO -->
+
+<div class="hero">
+
+    <div class="hero-content">
+
+        <span class="tag">WELCOME TO ESTHER BINGWA SERVICES</span>
+
+        <h1>
+            Get More Data.
+            <span>Stay Connected.</span>
+        </h1>
+
+        <p>
+            Buy affordable Safaricom data bundles, SMS and minutes.
+            We also offer airtime conversion and Bonga points services.
+            Enjoy convenient mobile services at affordable prices.
+        </p>
+
+        <div class="hero-actions">
+            <a href="#offers" class="btn btn-green">
+                Explore Offers
+            </a>
+
+            <a href="#services" class="btn btn-outline">
+                Our Services
+            </a>
+        </div>
+
+    </div>
+
+    <div class="hero-card">
+        <div class="emoji">📱</div>
+        <h3>Stay Connected!</h3>
+        <p>
+            Affordable data, SMS and minutes
+            whenever you need them.
+        </p>
+    </div>
+
+</div>
+
+<!-- TRUST BAR -->
+
+<div class="trust-bar">
+    <span>✓ Affordable Offers</span>
+    <span>✓ M-PESA Payments</span>
+    <span>✓ Convenient Ordering</span>
+    <span>✓ Customer Support</span>
+</div>
+
+<!-- SERVICES -->
+
+<section id="services">
+
+    <div class="section-heading">
+        <h2>Our Services</h2>
+        <p>Everything you need in one place.</p>
+    </div>
+
+    <div class="services-grid">
+
+        <div class="service-card">
+            <div class="service-icon">📶</div>
+            <h3>Data Bundles</h3>
+            <p>Affordable Safaricom internet bundles.</p>
+            <a href="#data-offers" class="btn btn-green">View Offers</a>
+        </div>
+
+        <div class="service-card">
+            <div class="service-icon">📞</div>
+            <h3>Minutes</h3>
+            <p>Enjoy affordable calling bundles.</p>
+            <a href="#minutes-offers" class="btn btn-green">View Offers</a>
+        </div>
+
+        <div class="service-card">
+            <div class="service-icon">💬</div>
+            <h3>SMS Bundles</h3>
+            <p>Affordable SMS packages.</p>
+            <a href="#sms-offers" class="btn btn-green">View Offers</a>
+        </div>
+
+        <div class="service-card">
+            <div class="service-icon">💰</div>
+            <h3>Airtime to Cash</h3>
+            <p>Submit excess airtime conversion requests.</p>
+            <a href="#other-services" class="btn btn-green">Learn More</a>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- OFFERS -->
+
+<section class="offers-section" id="offers">
+
+    <div class="section-heading">
+        <h2>Our Latest Offers</h2>
+        <p>Choose an affordable bundle that suits you.</p>
+    </div>
+
+    <div class="offer-grid">
+
+        <!-- DATA -->
+
+        <div class="offer-card" id="data-offers">
+
+            <h3>📶 DATA DEALS</h3>
+
+            <div class="offer">
+                <span>1GB <small class="validity">Till Midnight</small></span>
+                <strong>KSh 55</strong>
+            </div>
+
+            <div class="offer">
+                <span>250MB <small class="validity">24 Hours</small></span>
+                <strong>KSh 20</strong>
+            </div>
+
+            <div class="offer">
+                <span>1GB <small class="validity">1 Hour</small></span>
+                <strong>KSh 19</strong>
+            </div>
+
+            <div class="offer">
+                <span>400MB <small class="validity">7 Days</small></span>
+                <strong>KSh 49</strong>
+            </div>
+
+            <div class="offer">
+                <span>1.5GB <small class="validity">3 Hours</small></span>
+                <strong>KSh 52</strong>
+            </div>
+
+            <div class="offer">
+                <span>1.5GB <small class="validity">24 Hours</small></span>
+                <strong>KSh 99</strong>
+            </div>
+
+            <div class="offer">
+                <span>750MB <small class="validity">24 Hours</small></span>
+                <strong>KSh 50</strong>
+            </div>
+
+            <p class="validity">
+                Some offers have specific purchase windows.
+                Check availability before ordering.
+            </p>
+
+            <a href="login.html" class="btn btn-green">Buy Data</a>
+
+        </div>
+
+        <!-- MINUTES -->
+
+        <div class="offer-card" id="minutes-offers">
+
+            <h3>📞 MINUTES DEALS</h3>
+
+            <div class="offer">
+                <span>45 Minutes <small class="validity">3 Hours</small></span>
+                <strong>KSh 22</strong>
+            </div>
+
+            <div class="offer">
+                <span>60 Minutes <small class="validity">Till Midnight</small></span>
+                <strong>KSh 51</strong>
+            </div>
+
+            <a href="login.html" class="btn btn-green">Buy Minutes</a>
+
+        </div>
+
+        <!-- SMS -->
+
+        <div class="offer-card" id="sms-offers">
+
+            <h3>💬 SMS DEALS</h3>
+
+            <div class="offer">
+                <span>20 SMS <small class="validity">24 Hours</small></span>
+                <strong>KSh 5</strong>
+            </div>
+
+            <div class="offer">
+                <span>200 SMS <small class="validity">24 Hours</small></span>
+                <strong>KSh 10</strong>
+            </div>
+
+            <div class="offer">
+                <span>1000 SMS <small class="validity">7 Days</small></span>
+                <strong>KSh 30</strong>
+            </div>
+
+            <a href="login.html" class="btn btn-green">Buy SMS</a>
+
+        </div>
+
+        <!-- TUNUKIWA -->
+
+        <div class="offer-card">
+
+            <h3>🔥 TUNUKIWA DEALS</h3>
+
+            <div class="offer">
+                <span>1.5GB <small class="validity">24 Hours</small></span>
+                <strong>KSh 110</strong>
+            </div>
+
+            <div class="offer">
+                <span>1GB <small class="validity">1 Hour</small></span>
+                <strong>KSh 23</strong>
+            </div>
+
+            <p class="validity">
+                Subject to offer eligibility and availability.
+            </p>
+
+            <a href="login.html" class="btn btn-green">Buy Tunukiwa</a>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- OTHER SERVICES -->
+
+<section id="other-services">
+
+    <div class="section-heading">
+        <h2>More Services</h2>
+        <p>Additional services from Esther Bingwa Services.</p>
+    </div>
+
+    <div class="other-services">
+
+        <div class="other-card">
+            <h3>💰 Airtime to Cash</h3>
+            <p>
+                Have excess airtime? Submit an airtime conversion
+                request and let our team review and process it.
+            </p>
+            <a href="login.html" class="btn btn-green">
+                Request Conversion
+            </a>
+        </div>
+
+        <div class="other-card">
+            <h3>⭐ Buy Safaricom Bonga Points</h3>
+            <p>
+                Have Bonga points you wish to sell?
+                Submit your request for verification and processing.
+            </p>
+            <a href="login.html" class="btn btn-green">
+                Sell Bonga Points
+            </a>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- HOW TO BUY -->
+
+<section id="how-to-buy">
+
+    <div class="section-heading">
+        <h2>How to Buy</h2>
+        <p>Simple steps to get started.</p>
+    </div>
+
+    <div class="steps">
+
+        <div class="step">
+            <div class="step-number">1</div>
+            <h3>Create Account</h3>
+            <p>Register or log in to your customer account.</p>
+        </div>
+
+        <div class="step">
+            <div class="step-number">2</div>
+            <h3>Select Offer</h3>
+            <p>Choose data, minutes or SMS and enter the receiving number.</p>
+        </div>
+
+        <div class="step">
+            <div class="step-number">3</div>
+            <h3>Make Payment</h3>
+            <p>Pay through M-PESA and follow your order status.</p>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- PAYMENT -->
+
+<section>
+
+    <div class="payment-box">
+
+        <h2>Pay Using M-PESA</h2>
+
+        <p>Buy Goods and Services</p>
+
+        <p><strong>ESTHER BINGWA SERVICES</strong></p>
+
+        <div class="till-number" id="till">
+            8453672
+        </div>
+
+        <button class="copy-btn" onclick="copyTill()">
+            Copy Till Number
+        </button>
+
+        <p style="font-size:12px;margin-top:15px;">
+            Always confirm the till name and amount before payment.
+        </p>
+
+    </div>
+
+</section>
+
+<!-- FOOTER -->
+
+<footer>
+
+    <div class="footer-grid">
+
+        <div>
+            <h3>ESTHER BINGWA SERVICES</h3>
+            <p>
+                Your destination for affordable data bundles,
+                minutes, SMS, airtime conversion and Bonga points.
+            </p>
+        </div>
+
+        <div>
+            <h3>Quick Links</h3>
+            <a href="index.html">Home</a>
+            <a href="#offers">Our Offers</a>
+            <a href="#services">Services</a>
+            <a href="login.html">Customer Login</a>
+            <a href="register.html">Create Account</a>
+        </div>
+
+        <div>
+            <h3>Our Services</h3>
+            <a href="#data-offers">Data Bundles</a>
+            <a href="#minutes-offers">Minutes</a>
+            <a href="#sms-offers">SMS</a>
+            <a href="#other-services">Airtime Conversion</a>
+            <a href="#other-services">Bonga Points</a>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+        © <span id="year"></span> Esther Bingwa Services.
+        All Rights Reserved.
+        <br>
+        bingwahub.co.ke
+    </div>
+
+</footer>
+
+<script>
+
+document.getElementById("year").textContent =
+    new Date().getFullYear();
+
+function copyTill() {
+
+    const till = "8453672";
+
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(till)
+        .then(() => alert("Till number copied: " + till))
+        .catch(() => alert("Till Number: " + till));
+    } else {
+        alert("Till Number: " + till);
+    }
+
+}
+
+</script>
+
+</body>
+</html>
