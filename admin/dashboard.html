@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#079b37">
+<title>Admin Dashboard | Esther Bingwa Services</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f7f4;color:#17221a}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#14251a;color:white;padding:22px 15px;flex-shrink:0}
+.brand{font-size:17px;font-weight:900;color:#5ce487;margin-bottom:32px;padding:0 8px}
+.nav{display:grid;gap:7px}
+.nav button{border:0;background:transparent;color:#d5e5d8;text-align:left;padding:13px;border-radius:8px;font-size:14px}
+.nav button.active,.nav button:hover{background:#079b37;color:white}
+.main{flex:1;min-width:0}
+.topbar{height:65px;background:white;padding:0 25px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px #00000008}
+.topbar strong{font-size:15px}
+.topbar button{background:#e9f7ec;color:#087329;border:0;padding:10px;border-radius:7px}
+.content{padding:25px;max-width:1300px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+.heading{margin-bottom:20px}
+.heading h1{font-size:25px;margin-bottom:5px}
+.heading p{font-size:13px;color:#718075}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:22px}
+.stat,.panel{background:white;border-radius:11px;padding:20px;box-shadow:0 3px 12px #00000007}
+.stat small{color:#718075}
+.stat h2{font-size:26px;margin-top:10px;color:#079b37}
+.panel{margin-bottom:20px}
+.panel h3{font-size:16px;margin-bottom:15px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #edf0ed;font-size:12px}
+th{color:#68756b;background:#f7faf7}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.btn{border:0;padding:9px 12px;border-radius:6px;font-size:12px;font-weight:bold}
+.green{background:#079b37;color:white}
+.grey{background:#edf2ee;color:#334438}
+.red{background:#ffecec;color:#b42318}
+input,select,textarea{width:100%;padding:11px;border:1px solid #dce5dd;border-radius:6px;background:white;margin:6px 0 12px}
+label{font-size:12px;font-weight:bold}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toolbar{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
+.toolbar input{max-width:300px;margin:0}
+.toolbar select{max-width:180px;margin:0}
+.pagination{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:15px}
+.pagination button{padding:8px 12px;border:0;border-radius:5px;background:#eaf5ec}
+.message{padding:12px;border-radius:7px;margin-bottom:15px;font-size:13px;display:none}
+.message.show{display:block;background:#e7f9eb;color:#087329}
+.message.bad{display:block;background:#ffeded;color:#a32121}
+.empty{padding:25px;text-align:center;color:#718075}
+.menu-toggle{display:none}
+@media(max-width:800px){
+.sidebar{width:65px;padding:18px 6px}
+.brand{font-size:0;text-align:center;padding:0}
+.brand:after{content:"E";font-size:23px}
+.nav button{font-size:0;text-align:center;padding:13px 4px}
+.nav button:before{font-size:19px}
+.nav button[data-page="overview"]:before{content:"▦"}
+.nav button[data-page="offers"]:before{content:"▤"}
+.nav button[data-page="orders"]:before{content:"▣"}
+.nav button[data-page="customers"]:before{content:"♙"}
+.stats{grid-template-columns:repeat(2,1fr)}
+.content{padding:15px}
+}
+@media(max-width:430px){
+.stats{gap:9px}
+.stat{padding:13px}
+.stat h2{font-size:21px}
+.form-grid{grid-template-columns:1fr}
+.heading h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<aside class="sidebar">
+<div class="brand">ESTHER BINGWA</div>
+<nav class="nav">
+<button class="active" data-page="overview">Dashboard</button>
+<button data-page="offers">Offers</button>
+<button data-page="orders">Orders</button>
+<button data-page="customers">Customers</button>
+</nav>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+<strong>ADMINISTRATION PANEL</strong>
+<button id="logout">Logout</button>
+</header>
+
+<div class="content">
+
+<div id="notice" class="message" role="status"></div>
+
+<!-- OVERVIEW -->
+
+<section class="page active" id="overview">
+<div class="heading">
+<h1>Dashboard Overview</h1>
+<p>Welcome to Esther Bingwa Services administration.</p>
+</div>
+
+<div class="stats">
+<div class="stat"><small>Total Customers</small><h2 id="totalCustomers">0</h2></div>
+<div class="stat"><small>Total Orders</small><h2 id="totalOrders">0</h2></div>
+<div class="stat"><small>Pending Orders</small><h2 id="pendingOrders">0</h2></div>
+<div class="stat"><small>Completed Orders</small><h2 id="completedOrders">0</h2></div>
+<div class="stat"><small>Successful Payments</small><h2 id="successfulPayments">0</h2></div>
+<div class="stat"><small>Revenue (KES)</small><h2 id="revenue">0</h2></div>
+<div class="stat"><small>Pending Airtime</small><h2 id="airtimePending">0</h2></div>
+<div class="stat"><small>Pending Bonga</small><h2 id="bongaPending">0</h2></div>
+</div>
+
+<div class="panel">
+<h3>Quick Actions</h3>
+<div class="actions">
+<button class="btn green" data-go="offers">Manage Offers</button>
+<button class="btn grey" data-go="orders">Process Orders</button>
+<button class="btn grey" data-go="customers">View Customers</button>
+</div>
+</div>
+</section>
+
+<!-- OFFERS -->
+
+<section class="page" id="offers">
+<div class="heading">
+<h1>Manage Offers</h1>
+<p>Add, edit, activate and delete your bundle offers.</p>
+</div>
+
+<div class="panel">
+<h3 id="offerFormTitle">Add New Offer</h3>
+<form id="offerForm">
+<input type="hidden" id="offerId">
+
+<label>Offer Name</label>
+<input id="offerName" maxlength="150" required placeholder="Example: 1GB Data">
+
+<div class="form-grid">
+<div>
+<label>Category</label>
+<select id="offerCategory" required>
+<option value="data">Data</option>
+<option value="minutes">Minutes</option>
+<option value="sms">SMS</option>
+</select>
+</div>
+<div>
+<label>Price (KES)</label>
+<input id="offerPrice" type="number" min="0" step="0.01" required>
+</div>
+</div>
+
+<div class="form-grid">
+<div>
+<label>Bundle Size</label>
+<input id="offerSize" maxlength="50" placeholder="1GB">
+</div>
+<div>
+<label>Validity</label>
+<input id="offerValidity" maxlength="100" placeholder="24 Hours">
+</div>
+</div>
+
+<label>Description</label>
+<textarea id="offerDescription" maxlength="2000" rows="2"></textarea>
+
+<label>Display Order</label>
+<input id="offerOrder" type="number" min="0" value="0">
+
+<div class="actions">
+<button class="btn green" type="submit" id="saveOffer">Save Offer</button>
+<button class="btn grey" type="button" id="cancelEdit">Clear</button>
+</div>
+</form>
+</div>
+
+<div class="panel">
+<h3>Available Offers</h3>
+<div class="toolbar">
+<input id="offerSearch" placeholder="Search offers...">
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Offer</th><th>Category</th><th>Price</th><th>Validity</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="offersBody"></tbody>
+</table>
+</div>
+<div class="pagination">
+<button id="offerPrev">Previous</button>
+<span id="offerPage">1</span>
+<button id="offerNext">Next</button>
+</div>
+</div>
+</section>
+
+<!-- ORDERS -->
+
+<section class="page" id="orders">
+<div class="heading">
+<h1>Customer Orders</h1>
+<p>Review and manually process customer orders.</p>
+</div>
+<div class="panel">
+<div class="toolbar">
+<input id="orderSearch" placeholder="Search order or customer...">
+<select id="orderStatus">
+<option value="all">All statuses</option>
+<option value="pending">Pending</option>
+<option value="processing">Processing</option>
+<option value="completed">Completed</option>
+<option value="failed">Failed</option>
+<option value="cancelled">Cancelled</option>
+</select>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Order</th><th>Customer</th><th>Recipient</th><th>Amount</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="ordersBody"></tbody>
+</table>
+</div>
+<div class="pagination">
+<button id="orderPrev">Previous</button>
+<span id="orderPage">1</span>
+<button id="orderNext">Next</button>
+</div>
+</div>
+</section>
+
+<!-- CUSTOMERS -->
+
+<section class="page" id="customers">
+<div class="heading">
+<h1>Registered Customers</h1>
+<p>Search and view customer accounts.</p>
+</div>
+<div class="panel">
+<div class="toolbar">
+<input id="customerSearch" placeholder="Search customer...">
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Referral Code</th><th>Status</th><th>Joined</th></tr></thead>
+<tbody id="customersBody"></tbody>
+</table>
+</div>
+<div class="pagination">
+<button id="customerPrev">Previous</button>
+<span id="customerPage">1</span>
+<button id="customerNext">Next</button>
+</div>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+
+<script src="admin.js"></script>
+</body>
+</html>
