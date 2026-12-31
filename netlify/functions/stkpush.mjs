@@ -2,30 +2,37 @@
 import { sql, json } from "./auth-utils.mjs";
 import crypto from "node:crypto";
 
-export default async function handler(request) {
-    if (request.method !== "POST") {
+export const handler = async (event) => {
+    if (event.httpMethod !== "POST") {
         return json({
             success: false,
             message: "Method not allowed."
         }, 405);
     }
 
-    const origin = request.headers.get("origin");
+    const origin = event.headers.origin;
+    const host = event.headers.host;
 
-    if (!origin || origin !== new URL(request.url).origin) {
+    if (
+        !origin ||
+        !host ||
+        new URL(origin).host !== host
+    ) {
         return json({
             success: false,
             message: "Invalid request origin."
         }, 403);
     }
 
+    let paymentId = null;
+
     try {
-        const body = await request.json();
+        const body = JSON.parse(event.body || "{}");
 
         const orderId = String(body.order_id || "").trim();
         const phone = String(body.phone || "").trim();
 
-        if (!/^[0-9a-f-]{36}$/i.test(orderId)) {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
             return json({
                 success: false,
                 message: "Invalid order."
@@ -96,6 +103,8 @@ export default async function handler(request) {
             }, 400);
         }
 
+        // Prevent a second STK request for an order
+        // that already has a pending payment record.
         const existing = await sql`
             SELECT id
             FROM payments
@@ -107,7 +116,7 @@ export default async function handler(request) {
         if (existing.length) {
             return json({
                 success: false,
-                message: "A payment request is already pending. Check your phone."
+                message: "A payment request already exists for this order. Do not pay again."
             }, 409);
         }
 
@@ -137,26 +146,57 @@ export default async function handler(request) {
             RETURNING id
         `;
 
-        const response = await fetch(
-            "https://makamescopay.com/api/payments/stkpush",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-API-Key": apiKey
-                },
-                body: JSON.stringify({
-                    phoneNumber: phone,
-                    amount: amount,
-                    accountReference: order.order_number,
-                    transactionDesc:
-                        "Payment for order " + order.order_number
-                }),
-                signal: AbortSignal.timeout(20000)
-            }
-        );
+        paymentId = payment[0].id;
 
-        const providerResult = await response.json();
+        let providerResponse;
+
+        try {
+            providerResponse = await fetch(
+                "https://makamescopay.com/api/payments/stkpush",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-API-Key": apiKey
+                    },
+                    body: JSON.stringify({
+                        phoneNumber: phone,
+                        amount: amount,
+                        accountReference: order.order_number,
+                        transactionDesc:
+                            "Payment for order " + order.order_number
+                    }),
+                    signal: AbortSignal.timeout(20000)
+                }
+            );
+        } catch (providerError) {
+            console.error(
+                "Makamesco connection error:",
+                providerError.message
+            );
+
+            // Leave the payment pending because a timeout
+            // does not prove the provider rejected the request.
+            return json({
+                success: false,
+                message: "Could not confirm the payment request with the provider. Do not retry or pay again until this payment is checked."
+            }, 502);
+        }
+
+        let providerResult;
+
+        try {
+            providerResult = await providerResponse.json();
+        } catch {
+            console.error(
+                "Makamesco returned a non-JSON response."
+            );
+
+            return json({
+                success: false,
+                message: "The payment provider returned an unexpected response. Please contact support before retrying."
+            }, 502);
+        }
 
         const checkoutRequestId =
             providerResult.checkoutRequestId || null;
@@ -165,11 +205,10 @@ export default async function handler(request) {
             providerResult.merchantRequestId || null;
 
         const accepted =
-            response.ok &&
+            providerResponse.ok &&
             String(providerResult.responseCode) === "0" &&
             Boolean(checkoutRequestId);
 
-        // Save Makamesco response and request IDs.
         await sql`
             UPDATE payments
             SET
@@ -177,14 +216,14 @@ export default async function handler(request) {
                     ${JSON.stringify(providerResult)}::jsonb,
                 checkout_request_id = ${checkoutRequestId},
                 merchant_request_id = ${merchantRequestId}
-            WHERE id = ${payment[0].id}
+            WHERE id = ${paymentId}
         `;
 
         if (!accepted) {
             await sql`
                 UPDATE payments
                 SET status = 'failed'
-                WHERE id = ${payment[0].id}
+                WHERE id = ${paymentId}
             `;
 
             return json({
@@ -204,14 +243,14 @@ export default async function handler(request) {
             checkoutRequestId: checkoutRequestId,
             merchantRequestId: merchantRequestId,
             order_number: order.order_number
-        }, 200);
+        });
 
     } catch (error) {
         console.error("STK Push error:", error);
 
         return json({
             success: false,
-            message: "Unable to initiate payment. Please try again."
+            message: "Unable to initiate payment. Please check the order and payment records before retrying."
         }, 500);
     }
-}
+};
