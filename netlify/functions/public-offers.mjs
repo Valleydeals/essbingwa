@@ -1,8 +1,8 @@
 
 import { sql, json } from "./auth-utils.mjs";
 
-export default async (request) => {
-    if (request.method !== "GET") {
+export const handler = async (event) => {
+    if (event.httpMethod !== "GET") {
         return json({
             success: false,
             message: "Method not allowed."
@@ -10,9 +10,11 @@ export default async (request) => {
     }
 
     try {
-        const url = new URL(request.url);
+        const params = new URLSearchParams(
+            event.rawQuery || ""
+        );
 
-        const category = url.searchParams.get("category") || "all";
+        const category = params.get("category") || "all";
 
         if (!["all", "data", "minutes", "sms"].includes(category)) {
             return json({
@@ -43,7 +45,7 @@ export default async (request) => {
         });
 
     } catch (error) {
-        console.error("Public offers error:", error.message);
+        console.error("Public offers error:", error);
 
         return json({
             success: false,
