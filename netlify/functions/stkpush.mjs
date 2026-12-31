@@ -2,28 +2,22 @@
 import { sql, json } from "./auth-utils.mjs";
 import crypto from "node:crypto";
 
+const PAYLOR_BASE_URL = "https://api.paylorke.com";
+
 export const handler = async (event) => {
-    let stage = "START";
+    let paymentId = null;
 
     try {
-        console.log("STK FUNCTION STARTED");
-        console.log("Method:", event.httpMethod);
-
         if (event.httpMethod !== "POST") {
             return json({ success: false, message: "Method not allowed." }, 405);
         }
-
-        stage = "ORIGIN_CHECK";
 
         const origin = event.headers?.origin;
         const host = event.headers?.host;
 
         if (!origin || !host || new URL(origin).host !== host) {
-            console.log("Origin validation failed:", { origin, host });
             return json({ success: false, message: "Invalid request origin." }, 403);
         }
-
-        stage = "BODY_VALIDATION";
 
         const body = JSON.parse(event.body || "{}");
         const orderId = String(body.order_id || "").trim();
@@ -37,14 +31,12 @@ export const handler = async (event) => {
             return json({ success: false, message: "Invalid Kenyan phone number." }, 400);
         }
 
-        stage = "API_KEY_CHECK";
+        const apiKey = process.env.PAYLOR_API_KEY;
+        const channelId = process.env.PAYLOR_CHANNEL_ID;
 
-        if (!process.env.MAKAMESCO_API_KEY) {
-            console.error("MAKAMESCO_API_KEY is missing.");
-            return json({ success: false, message: "Payment service is not configured." }, 503);
+        if (!apiKey) {
+            return json({ success: false, message: "Paylor API key is missing." }, 503);
         }
-
-        stage = "DATABASE_ORDER_CHECK";
 
         const orders = await sql`
             SELECT id, order_number, total_amount,
@@ -74,44 +66,58 @@ export const handler = async (event) => {
             return json({ success: false, message: "Invalid order amount." }, 400);
         }
 
-        stage = "PAYMENT_INSERT";
+        const existing = await sql`
+            SELECT id FROM payments
+            WHERE order_id = ${order.id}
+            AND status = 'pending'
+            LIMIT 1
+        `;
 
-        const reference = "EBS-" + crypto.randomBytes(12).toString("hex").toUpperCase();
+        if (existing.length) {
+            return json({
+                success: false,
+                message: "A payment request already exists. Please check its status."
+            }, 409);
+        }
 
-        const payment = await sql`
+        const reference =
+            "EBS-" + crypto.randomBytes(12).toString("hex").toUpperCase();
+
+        const inserted = await sql`
             INSERT INTO payments (
                 order_id, user_id, provider, reference,
                 phone, amount, status
             )
             VALUES (
-                ${order.id}, NULL, 'Makamesco Nexus Pay',
+                ${order.id}, NULL, 'Paylor',
                 ${reference}, ${phone}, ${amount}, 'pending'
             )
             RETURNING id
         `;
 
-        if (!payment.length) {
-            throw new Error("Payment insert returned no record.");
+        paymentId = inserted[0].id;
+
+        const requestBody = {
+            phone,
+            amount,
+            reference,
+            description: "Payment for order " + order.order_number,
+            callbackUrl: "https://" + host + "/.netlify/functions/paylor-webhook"
+        };
+
+        if (channelId) {
+            requestBody.channelId = channelId;
         }
 
-        console.log("PAYMENT RECORD CREATED:", payment[0].id);
-
-        stage = "MAKAMESCO_REQUEST";
-
         const providerResponse = await fetch(
-            "https://makamescopay.com/api/payments/stkpush",
+            PAYLOR_BASE_URL + "/api/v1/merchants/payments/stk-push",
             {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
-                    "X-API-Key": process.env.MAKAMESCO_API_KEY
+                    "Authorization": "Bearer " + apiKey,
+                    "Content-Type": "application/json"
                 },
-                body: JSON.stringify({
-                    phoneNumber: phone,
-                    amount,
-                    accountReference: order.order_number,
-                    transactionDesc: "Payment for order " + order.order_number
-                }),
+                body: JSON.stringify(requestBody),
                 signal: AbortSignal.timeout(20000)
             }
         );
@@ -122,63 +128,49 @@ export const handler = async (event) => {
         try {
             providerResult = JSON.parse(raw);
         } catch {
-            console.error("Makamesco non-JSON response:", providerResponse.status);
-            throw new Error("Makamesco returned an invalid response.");
+            throw new Error("Paylor returned an invalid response.");
         }
 
-        stage = "PROVIDER_RESPONSE";
-
-        const checkoutRequestId = providerResult.checkoutRequestId || null;
-        const merchantRequestId = providerResult.merchantRequestId || null;
-
+        const transactionId = providerResult.transactionId || null;
         const accepted =
             providerResponse.ok &&
-            String(providerResult.responseCode) === "0" &&
-            Boolean(checkoutRequestId);
+            Boolean(transactionId) &&
+            String(providerResult.status || "").toUpperCase() === "SENT";
 
         await sql`
             UPDATE payments
             SET provider_response = ${JSON.stringify(providerResult)}::jsonb,
-                checkout_request_id = ${checkoutRequestId},
-                merchant_request_id = ${merchantRequestId}
-            WHERE id = ${payment[0].id}
+                checkout_request_id = ${transactionId},
+                merchant_request_id = ${reference}
+            WHERE id = ${paymentId}
         `;
 
         if (!accepted) {
             await sql`
-                UPDATE payments
-                SET status = 'failed'
-                WHERE id = ${payment[0].id}
+                UPDATE payments SET status = 'failed'
+                WHERE id = ${paymentId}
             `;
-
-            console.error("Makamesco rejected request:", providerResponse.status);
 
             return json({
                 success: false,
-                message: providerResult.responseDescription ||
-                         "Makamesco did not accept the request."
+                message: providerResult.message || "Paylor did not accept the request."
             }, 502);
         }
 
-        console.log("MAKAMESCO ACCEPTED STK REQUEST.");
-
         return json({
             success: true,
-            message: providerResult.customerMessage || "Payment request accepted.",
+            message: "Paylor accepted the M-Pesa request. Check your phone.",
+            checkoutRequestId: transactionId,
             reference,
-            checkoutRequestId,
-            merchantRequestId,
             order_number: order.order_number
         });
 
     } catch (error) {
-        console.error("STK FAILURE AT STAGE:", stage);
-        console.error("STK ERROR:", error.message);
+        console.error("Paylor STK Push error:", error.message);
 
         return json({
             success: false,
-            message: "Payment request failed at stage: " + stage +
-                     ". Please contact support before retrying."
+            message: "Unable to confirm the payment request. Do not retry until its status is checked."
         }, 500);
     }
 };
