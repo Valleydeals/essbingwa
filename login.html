@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#079b37">
+<title>Customer Login | Esther Bingwa Services</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f3faf4;color:#17221a;min-height:100vh}
+header{background:white;padding:17px 6%;box-shadow:0 2px 10px #0001}
+.logo{font-size:19px;font-weight:900;color:#079b37;text-decoration:none}
+.logo span{color:#17221a}
+main{max-width:450px;margin:60px auto;padding:20px}
+.card{background:white;padding:30px;border-radius:15px;box-shadow:0 5px 25px #0000000c}
+h1{font-size:27px;margin-bottom:8px}
+.subtitle{color:#718075;font-size:14px;margin-bottom:25px}
+label{display:block;font-size:13px;font-weight:bold;margin:17px 0 7px}
+input{width:100%;padding:13px;border:1px solid #dce6dd;border-radius:7px;font-size:15px;outline:none}
+input:focus{border-color:#079b37}
+button{width:100%;padding:14px;background:#079b37;color:white;border:0;border-radius:7px;font-weight:bold;font-size:15px;margin-top:24px}
+button:disabled{opacity:.6}
+.message{display:none;padding:12px;border-radius:7px;margin-top:15px;font-size:13px}
+.error{display:block;background:#ffecec;color:#a32121}
+.register{text-align:center;margin-top:20px;font-size:14px}
+.register a{color:#079b37;font-weight:bold;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="index.html">ESTHER <span>BINGWA SERVICES</span></a>
+</header>
+
+<main>
+<div class="card">
+<h1>Welcome Back</h1>
+<p class="subtitle">Login to manage your bundles and orders.</p>
+
+<form id="loginForm">
+<label for="identifier">Phone Number or Email</label>
+<input id="identifier" name="identifier" type="text" autocomplete="username" required>
+
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="current-password" required>
+
+<button id="loginButton" type="submit">Login to Account</button>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+</form>
+
+<p class="register">Don't have an account? <a href="register.html">Register here</a></p>
+</div>
+</main>
+
+<script src="js/auth.js"></script>
+</body>
+</html>
