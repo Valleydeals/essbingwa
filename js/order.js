@@ -9,12 +9,19 @@ const submitButton = document.getElementById("submit-btn");
 let currentOffers = [];
 let activeOrder = null;
 let checkingPayment = false;
+let paymentRequestSent = false;
 
 const delay = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
 
 async function readResponse(response) {
-    const result = await response.json();
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
 
     if (!response.ok || !result.success) {
         throw new Error(result.message || "Request failed.");
@@ -97,7 +104,49 @@ function updateSummary() {
 
 function setLoading(loading, text = "Continue With Order") {
     submitButton.disabled = loading;
-    submitButton.textContent = loading ? text : "Continue With Order";
+    submitButton.textContent = loading
+        ? text
+        : "Continue With Order";
+}
+
+function showMessage(text) {
+    message.textContent = text;
+}
+
+async function createOrder(offerId, phone) {
+    const response = await fetch(
+        "/.netlify/functions/create-order",
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                offer_id: offerId,
+                phone: phone
+            })
+        }
+    );
+
+    return await readResponse(response);
+}
+
+async function sendSTKPush(order) {
+    const response = await fetch(
+        "/.netlify/functions/stkpush",
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                order_id: order.id,
+                phone: order.phone
+            })
+        }
+    );
+
+    return await readResponse(response);
 }
 
 async function verifyPayment(order) {
@@ -118,37 +167,48 @@ async function verifyPayment(order) {
     return await readResponse(response);
 }
 
+function showPendingMessage(order, attempt, total) {
+    showMessage(
+        "M-PESA PAYMENT REQUESTED\n\n" +
+        "Order Number: " + order.order_number + "\n" +
+        "Amount: KSh " + order.amount.toFixed(2) + "\n" +
+        "Phone: " + order.phone + "\n\n" +
+        "Check your phone and enter your M-PESA PIN if prompted.\n\n" +
+        "Checking payment status: " + attempt + "/" + total
+    );
+}
+
 async function monitorPayment(order) {
     if (checkingPayment) return;
 
     checkingPayment = true;
 
+    const totalChecks = 12;
+
     try {
-        // Check up to 12 times, waiting 5 seconds between checks.
-        for (let attempt = 1; attempt <= 12; attempt++) {
-            message.textContent =
-                "M-PESA payment requested.\n\n" +
-                "Order Number: " + order.order_number + "\n" +
-                "Amount: KSh " + order.amount.toFixed(2) + "\n" +
-                "Phone: " + order.phone + "\n\n" +
-                "Please check your phone and enter your M-PESA PIN if prompted.\n\n" +
-                "Checking payment status... (" + attempt + "/12)";
+        for (let attempt = 1; attempt <= totalChecks; attempt++) {
+            showPendingMessage(order, attempt, totalChecks);
 
             await delay(5000);
 
             const result = await verifyPayment(order);
 
             if (result.paid === true) {
-                message.textContent =
+                showMessage(
                     "PAYMENT CONFIRMED!\n\n" +
                     "Order Number: " + order.order_number + "\n" +
                     "Amount: KSh " + order.amount.toFixed(2) + "\n" +
-                    "M-PESA Receipt: " + (result.receipt || "Not provided") + "\n\n" +
-                    "Your payment has been verified successfully.";
+                    "M-PESA Receipt: " +
+                    (result.receipt || "Not provided") +
+                    "\n\nYour payment has been verified successfully."
+                );
 
                 activeOrder = null;
+                paymentRequestSent = false;
+
                 form.reset();
                 await loadOffers();
+
                 return;
             }
 
@@ -156,55 +216,50 @@ async function monitorPayment(order) {
                 result.status === "failed" ||
                 result.status === "cancelled"
             ) {
-                message.textContent =
-                    "PAYMENT NOT COMPLETED.\n\n" +
+                showMessage(
+                    "PAYMENT NOT COMPLETED\n\n" +
                     result.message +
-                    "\n\nYou can start a new order if you wish.";
+                    "\n\nYou can start a new order."
+                );
 
                 activeOrder = null;
+                paymentRequestSent = false;
+
                 return;
             }
         }
 
-        message.textContent =
-            "PAYMENT STILL PENDING.\n\n" +
-            "Order Number: " + order.order_number + "\n\n" +
-            "The payment has not yet been confirmed. Do not make another payment for this order.\n" +
-            "You can press the button below to check its status again.";
+        showMessage(
+            "PAYMENT STILL PENDING\n\n" +
+            "Order Number: " + order.order_number + "\n" +
+            "Amount: KSh " + order.amount.toFixed(2) + "\n\n" +
+            "We have not yet received payment confirmation.\n\n" +
+            "Do not pay again for this order. Press the button below to check the same payment again."
+        );
+
+        submitButton.textContent = "Check Payment Status";
 
     } catch (error) {
         console.error("Payment verification error:", error);
 
-        message.textContent =
-            "We could not confirm the payment status right now.\n\n" +
-            "Your order number is: " + order.order_number + "\n\n" +
-            "Do not pay again yet. Press the button to check the existing payment.";
+        showMessage(
+            "PAYMENT STATUS NOT CONFIRMED\n\n" +
+            "Order Number: " + order.order_number + "\n\n" +
+            "Please check again. Do not make another payment for this order."
+        );
+
+        submitButton.textContent = "Check Payment Status";
 
     } finally {
         checkingPayment = false;
-        setLoading(false);
+        submitButton.disabled = false;
     }
 }
 
 async function startPayment(order) {
-    message.textContent =
-        "Sending M-PESA payment request...";
+    showMessage("Sending M-PESA payment request...");
 
-    const response = await fetch(
-        "/.netlify/functions/stkpush",
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                order_id: order.id,
-                phone: order.phone
-            })
-        }
-    );
-
-    const result = await readResponse(response);
+    const result = await sendSTKPush(order);
 
     if (!result.checkoutRequestId) {
         throw new Error(
@@ -212,9 +267,15 @@ async function startPayment(order) {
         );
     }
 
-    message.textContent =
-        "M-PESA request sent successfully.\n\n" +
-        "Check your phone for the payment prompt.";
+    paymentRequestSent = true;
+
+    showMessage(
+        "M-PESA REQUEST SENT SUCCESSFULLY!\n\n" +
+        "Order Number: " + order.order_number + "\n" +
+        "Amount: KSh " + order.amount.toFixed(2) + "\n" +
+        "Phone: " + order.phone + "\n\n" +
+        "Check your phone for the M-PESA prompt."
+    );
 
     await monitorPayment(order);
 }
@@ -234,8 +295,7 @@ form.addEventListener("submit", async event => {
 
     message.textContent = "";
 
-    // If an order is already awaiting payment, check that order
-    // instead of creating another one.
+    // Check an existing order instead of creating another one.
     if (activeOrder) {
         setLoading(true, "Checking Payment...");
         await monitorPayment(activeOrder);
@@ -247,12 +307,12 @@ form.addEventListener("submit", async event => {
     const phone = normalizePhone(enteredPhone);
 
     if (!offerId) {
-        message.textContent = "Please select an offer.";
+        showMessage("Please select an offer.");
         return;
     }
 
     if (!/^254[17]\d{8}$/.test(phone)) {
-        message.textContent = "Enter a valid Kenyan phone number.";
+        showMessage("Enter a valid Kenyan phone number.");
         return;
     }
 
@@ -261,7 +321,7 @@ form.addEventListener("submit", async event => {
     );
 
     if (!selected) {
-        message.textContent = "Please select a valid offer.";
+        showMessage("Please select a valid offer.");
         return;
     }
 
@@ -278,25 +338,13 @@ form.addEventListener("submit", async event => {
     setLoading(true, "Creating Order...");
 
     try {
-        // STEP 1: Create order.
-        const createResponse = await fetch(
-            "/.netlify/functions/create-order",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    offer_id: offerId,
-                    phone: phone
-                })
-            }
-        );
-
-        const created = await readResponse(createResponse);
+        // STEP 1: Create the order.
+        const created = await createOrder(offerId, phone);
 
         if (!created.order || !created.order.id) {
-            throw new Error("Order was created but its ID was not returned.");
+            throw new Error(
+                "Order ID was not returned by the server."
+            );
         }
 
         const order = {
@@ -308,21 +356,42 @@ form.addEventListener("submit", async event => {
 
         activeOrder = order;
 
-        // STEP 2: Send M-PESA STK Push.
+        // STEP 2: Send M-PESA prompt.
         setLoading(true, "Sending M-PESA Prompt...");
+
         await startPayment(order);
 
     } catch (error) {
         console.error(error);
 
-        message.textContent =
-            "NOTICE:\n\n" + error.message +
-            "\n\nIf an order was already created, contact support before trying again.";
+        showMessage(
+            "NOTICE\n\n" +
+            error.message +
+            "\n\nIf an order was already created, check its status before creating another order."
+        );
 
-        // Keep an existing active order available for another status check.
+        // Keep the order available if it was already created.
+        // Do not automatically create another payment request.
+        if (activeOrder && paymentRequestSent) {
+            submitButton.textContent = "Check Payment Status";
+        }
+
     } finally {
-        setLoading(false);
+        submitButton.disabled = false;
+
+        if (!activeOrder) {
+            submitButton.textContent = "Continue With Order";
+        }
     }
 });
+
+// Read the category selected from the homepage URL.
+const urlCategory = new URLSearchParams(
+    window.location.search
+).get("category");
+
+if (["data", "minutes", "sms"].includes(urlCategory)) {
+    categorySelect.value = urlCategory;
+}
 
 loadOffers();
