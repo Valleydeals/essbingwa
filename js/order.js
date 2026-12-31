@@ -1,43 +1,11 @@
-
 const categorySelect = document.getElementById("category");
 const offerSelect = document.getElementById("offer");
+const phoneInput = document.getElementById("phone");
 const form = document.getElementById("order-form");
 const message = document.getElementById("message");
 const submitButton = document.getElementById("submit-btn");
 
 let currentOffers = [];
-
-async function checkLogin() {
-    try {
-        const response = await fetch(
-            "/.netlify/functions/me",
-            {
-                credentials: "same-origin",
-                cache: "no-store"
-            }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success || !result.user) {
-            window.location.href = "login.html";
-            return false;
-        }
-
-        if (result.user.role !== "customer") {
-            window.location.href = "login.html";
-            return false;
-        }
-
-        return true;
-
-    } catch (error) {
-        message.textContent =
-            "Unable to verify your login. Please refresh.";
-
-        return false;
-    }
-}
 
 async function loadOffers() {
     const category = categorySelect.value;
@@ -46,23 +14,18 @@ async function loadOffers() {
         '<option value="">Loading offers...</option>';
 
     currentOffers = [];
-
     updateSummary();
 
     try {
         const response = await fetch(
             `/.netlify/functions/public-offers?category=${encodeURIComponent(category)}`,
-            {
-                cache: "no-store"
-            }
+            { cache: "no-store" }
         );
 
         const result = await response.json();
 
         if (!response.ok || !result.success) {
-            throw new Error(
-                result.message || "Unable to load offers."
-            );
+            throw new Error(result.message || "Unable to load offers.");
         }
 
         currentOffers = result.offers || [];
@@ -70,18 +33,15 @@ async function loadOffers() {
         offerSelect.innerHTML =
             '<option value="">Select an offer</option>';
 
-        if (currentOffers.length === 0) {
+        if (!currentOffers.length) {
             offerSelect.innerHTML =
                 '<option value="">No offers available</option>';
-
             return;
         }
 
         currentOffers.forEach(offer => {
             const option = document.createElement("option");
-
             option.value = offer.id;
-
             option.textContent =
                 `${offer.bundle_size || offer.name} - KSh ${Number(offer.price).toFixed(2)}`;
 
@@ -89,7 +49,7 @@ async function loadOffers() {
         });
 
     } catch (error) {
-        console.error("Offers error:", error);
+        console.error(error);
 
         offerSelect.innerHTML =
             '<option value="">Offers unavailable</option>';
@@ -99,19 +59,15 @@ async function loadOffers() {
 }
 
 function updateSummary() {
-    const selectedOffer = currentOffers.find(
+    const selected = currentOffers.find(
         offer => offer.id === offerSelect.value
     );
 
     document.getElementById("offer-name").textContent =
-        selectedOffer
-            ? selectedOffer.name
-            : "No offer selected";
+        selected ? selected.name : "No offer selected";
 
     document.getElementById("offer-price").textContent =
-        selectedOffer
-            ? Number(selectedOffer.price).toFixed(2)
-            : "0.00";
+        selected ? Number(selected.price).toFixed(2) : "0.00";
 }
 
 categorySelect.addEventListener("change", () => {
@@ -130,26 +86,33 @@ form.addEventListener("submit", async event => {
     message.textContent = "";
 
     const offerId = offerSelect.value;
+    const phone = phoneInput.value.trim();
 
     if (!offerId) {
         message.textContent = "Please select an offer.";
         return;
     }
 
-    const selectedOffer = currentOffers.find(
+    if (!/^(?:0[17]\d{8}|254[17]\d{8}|\+254[17]\d{8})$/.test(phone)) {
+        message.textContent = "Enter a valid Kenyan phone number.";
+        return;
+    }
+
+    const selected = currentOffers.find(
         offer => offer.id === offerId
     );
 
-    if (!selectedOffer) {
+    if (!selected) {
         message.textContent = "Please select a valid offer.";
         return;
     }
 
     const confirmed = confirm(
         `Confirm your order?\n\n` +
-        `Offer: ${selectedOffer.name}\n` +
-        `Amount: KSh ${Number(selectedOffer.price).toFixed(2)}\n\n` +
-        `The bundle will be sent to your registered phone number.`
+        `Offer: ${selected.name}\n` +
+        `Amount: KSh ${Number(selected.price).toFixed(2)}\n` +
+        `Payment and receiving number: ${phone}\n\n` +
+        `The bundle will be sent to this number.`
     );
 
     if (!confirmed) return;
@@ -162,12 +125,12 @@ form.addEventListener("submit", async event => {
             "/.netlify/functions/create-order",
             {
                 method: "POST",
-                credentials: "same-origin",
                 headers: {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    offer_id: offerId
+                    offer_id: offerId,
+                    phone: phone
                 })
             }
         );
@@ -176,7 +139,7 @@ form.addEventListener("submit", async event => {
 
         if (!response.ok || !result.success) {
             throw new Error(
-                result.message || "Order creation failed."
+                result.message || "Unable to create order."
             );
         }
 
@@ -189,14 +152,13 @@ form.addEventListener("submit", async event => {
             "Receiving Number: " +
             result.order.recipient_phone + "\n" +
             "Payment Status: Pending\n\n" +
-            "Your order is awaiting payment verification.";
+            "Your order is awaiting payment.";
 
         form.reset();
-
         await loadOffers();
 
     } catch (error) {
-        console.error("Order error:", error);
+        console.error(error);
         message.textContent = error.message;
 
     } finally {
@@ -205,12 +167,4 @@ form.addEventListener("submit", async event => {
     }
 });
 
-async function initialise() {
-    const loggedIn = await checkLogin();
-
-    if (loggedIn) {
-        await loadOffers();
-    }
-}
-
-initialise();
+loadOffers();
