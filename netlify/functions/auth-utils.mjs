@@ -7,15 +7,17 @@ export const sql = neon(process.env.DATABASE_URL);
 
 export const cookieName = "esther_session";
 
+// Netlify classic Lambda response format.
 export function json(data, status = 200, extraHeaders = {}) {
-    return new Response(JSON.stringify(data), {
-        status,
+    return {
+        statusCode: status,
         headers: {
             "Content-Type": "application/json",
             "Cache-Control": "no-store",
             ...extraHeaders
-        }
-    });
+        },
+        body: JSON.stringify(data)
+    };
 }
 
 export function readCookie(request, name) {
