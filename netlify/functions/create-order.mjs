@@ -1,23 +1,28 @@
 
+import crypto from "node:crypto";
+
 import {
     sql,
     json,
     normalizePhone
 } from "./auth-utils.mjs";
 
-import crypto from "node:crypto";
-
-export default async function handler(request) {
-    if (request.method !== "POST") {
+export const handler = async (event) => {
+    if (event.httpMethod !== "POST") {
         return json({
             success: false,
             message: "Method not allowed."
         }, 405);
     }
 
-    const origin = request.headers.get("origin");
+    const origin = event.headers.origin;
+    const host = event.headers.host;
 
-    if (!origin || origin !== new URL(request.url).origin) {
+    if (
+        !origin ||
+        !host ||
+        new URL(origin).host !== host
+    ) {
         return json({
             success: false,
             message: "Invalid request origin."
@@ -25,12 +30,15 @@ export default async function handler(request) {
     }
 
     try {
-        const body = await request.json();
+        const body = JSON.parse(event.body || "{}");
 
         const offerId = String(body.offer_id || "").trim();
         const phoneInput = String(body.phone || "").trim();
 
-        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(offerId)) {
+        const uuidPattern =
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+        if (!uuidPattern.test(offerId)) {
             return json({
                 success: false,
                 message: "Please select a valid offer."
@@ -46,6 +54,7 @@ export default async function handler(request) {
             }, 400);
         }
 
+        // Retrieve the actual active offer and price.
         const offers = await sql`
             SELECT id, name, category, price
             FROM offers
@@ -76,6 +85,7 @@ export default async function handler(request) {
             Date.now().toString() +
             crypto.randomBytes(4).toString("hex").toUpperCase();
 
+        // Create a guest order without requiring an account.
         const orders = await sql`
             INSERT INTO orders (
                 order_number,
@@ -129,4 +139,4 @@ export default async function handler(request) {
             message: "Unable to create your order. Please try again."
         }, 500);
     }
-}
+};
