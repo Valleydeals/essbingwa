@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#079b37">
+<title>My Dashboard | Esther Bingwa Services</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f8f4;color:#17221a}
+header{background:white;padding:17px 6%;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px #0001}
+.logo{font-weight:900;color:#079b37;text-decoration:none}
+button{border:0;background:#079b37;color:white;padding:10px 16px;border-radius:7px;font-weight:bold}
+main{max-width:1050px;margin:30px auto;padding:20px}
+.welcome{margin-bottom:25px}
+.welcome h1{font-size:27px;margin-bottom:7px}
+.welcome p{color:#68756b;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.card{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 15px #00000008}
+.card span{font-size:28px}
+.card h3{font-size:16px;margin:12px 0 5px}
+.card p{color:#68756b;font-size:13px}
+.card a{display:inline-block;margin-top:15px;color:#079b37;font-size:13px;font-weight:bold;text-decoration:none}
+.profile{background:#e8f9eb;border-radius:12px;padding:22px;margin-top:23px}
+.profile p{margin:8px 0;font-size:14px}
+.loading{text-align:center;padding:70px 20px}
+@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}header{gap:10px}.welcome h1{font-size:23px}}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<a href="index.html" class="logo">ESTHER BINGWA SERVICES</a>
+<button id="logoutButton">Logout</button>
+</header>
+
+<main>
+<div id="loading" class="loading">Checking your account...</div>
+
+<div id="dashboard" hidden>
+<div class="welcome">
+<h1>Welcome, <span id="customerName">Customer</span>!</h1>
+<p>Manage your Esther Bingwa Services account.</p>
+</div>
+
+<div class="grid">
+<div class="card">
+<span>📶</span>
+<h3>Buy Data</h3>
+<p>Explore available data bundles.</p>
+<a href="index.html#data-offers">View data offers →</a>
+</div>
+
+<div class="card">
+<span>📞</span>
+<h3>Buy Minutes</h3>
+<p>Find affordable calling bundles.</p>
+<a href="index.html#minutes-offers">View minutes →</a>
+</div>
+
+<div class="card">
+<span>💬</span>
+<h3>Buy SMS</h3>
+<p>Explore SMS packages.</p>
+<a href="index.html#sms-offers">View SMS →</a>
+</div>
+
+<div class="card">
+<span>💰</span>
+<h3>Airtime to Cash</h3>
+<p>Submit a conversion request.</p>
+<a href="index.html#other-services">Learn more →</a>
+</div>
+
+<div class="card">
+<span>⭐</span>
+<h3>Bonga Points</h3>
+<p>Submit your Bonga points request.</p>
+<a href="index.html#other-services">Learn more →</a>
+</div>
+
+<div class="card">
+<span>👥</span>
+<h3>Refer & Earn</h3>
+<p>Share your referral code.</p>
+<a href="#referral">View referral code →</a>
+</div>
+</div>
+
+<div class="profile">
+<h3>My Account</h3>
+<p><strong>Full name:</strong> <span id="fullName"></span></p>
+<p><strong>Phone:</strong> <span id="phone"></span></p>
+<p><strong>Email:</strong> <span id="email"></span></p>
+<p id="referral"><strong>Referral code:</strong> <span id="referralCode"></span></p>
+</div>
+</div>
+</main>
+
+<script src="js/dashboard.js"></script>
+</body>
+</html>
