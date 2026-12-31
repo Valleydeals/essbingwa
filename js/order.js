@@ -15,16 +15,32 @@ const delay = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
 
 async function readResponse(response) {
+    const raw = await response.text();
+
     let result;
 
     try {
-        result = await response.json();
+        result = JSON.parse(raw);
     } catch {
-        throw new Error("The server returned an invalid response.");
+        console.error(
+            "Invalid server response:",
+            response.status,
+            raw
+        );
+
+        throw new Error(
+            "Server returned invalid data. HTTP " +
+            response.status +
+            ". Response: " +
+            raw.substring(0, 250)
+        );
     }
 
     if (!response.ok || !result.success) {
-        throw new Error(result.message || "Request failed.");
+        throw new Error(
+            result.message ||
+            "Request failed. HTTP " + response.status
+        );
     }
 
     return result;
@@ -86,7 +102,7 @@ async function loadOffers() {
         offerSelect.innerHTML =
             '<option value="">Offers unavailable</option>';
 
-        message.textContent = error.message;
+        showMessage(error.message);
     }
 }
 
@@ -167,17 +183,6 @@ async function verifyPayment(order) {
     return await readResponse(response);
 }
 
-function showPendingMessage(order, attempt, total) {
-    showMessage(
-        "M-PESA PAYMENT REQUESTED\n\n" +
-        "Order Number: " + order.order_number + "\n" +
-        "Amount: KSh " + order.amount.toFixed(2) + "\n" +
-        "Phone: " + order.phone + "\n\n" +
-        "Check your phone and enter your M-PESA PIN if prompted.\n\n" +
-        "Checking payment status: " + attempt + "/" + total
-    );
-}
-
 async function monitorPayment(order) {
     if (checkingPayment) return;
 
@@ -187,7 +192,14 @@ async function monitorPayment(order) {
 
     try {
         for (let attempt = 1; attempt <= totalChecks; attempt++) {
-            showPendingMessage(order, attempt, totalChecks);
+            showMessage(
+                "M-PESA PAYMENT REQUESTED\n\n" +
+                "Order Number: " + order.order_number + "\n" +
+                "Amount: KSh " + order.amount.toFixed(2) + "\n" +
+                "Phone: " + order.phone + "\n\n" +
+                "Check your phone and enter your M-PESA PIN if prompted.\n\n" +
+                "Checking payment status: " + attempt + "/" + totalChecks
+            );
 
             await delay(5000);
 
@@ -233,7 +245,7 @@ async function monitorPayment(order) {
             "PAYMENT STILL PENDING\n\n" +
             "Order Number: " + order.order_number + "\n" +
             "Amount: KSh " + order.amount.toFixed(2) + "\n\n" +
-            "We have not yet received payment confirmation.\n\n" +
+            "Payment has not yet been confirmed.\n\n" +
             "Do not pay again for this order. Press the button below to check the same payment again."
         );
 
@@ -245,7 +257,8 @@ async function monitorPayment(order) {
         showMessage(
             "PAYMENT STATUS NOT CONFIRMED\n\n" +
             "Order Number: " + order.order_number + "\n\n" +
-            "Please check again. Do not make another payment for this order."
+            error.message +
+            "\n\nDo not make another payment for this order."
         );
 
         submitButton.textContent = "Check Payment Status";
@@ -281,21 +294,21 @@ async function startPayment(order) {
 }
 
 categorySelect.addEventListener("change", () => {
-    message.textContent = "";
+    showMessage("");
     loadOffers();
 });
 
 offerSelect.addEventListener("change", () => {
-    message.textContent = "";
+    showMessage("");
     updateSummary();
 });
 
 form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    message.textContent = "";
+    showMessage("");
 
-    // Check an existing order instead of creating another one.
+    // Recheck the existing order instead of creating another.
     if (activeOrder) {
         setLoading(true, "Checking Payment...");
         await monitorPayment(activeOrder);
@@ -303,8 +316,7 @@ form.addEventListener("submit", async event => {
     }
 
     const offerId = offerSelect.value;
-    const enteredPhone = phoneInput.value.trim();
-    const phone = normalizePhone(enteredPhone);
+    const phone = normalizePhone(phoneInput.value);
 
     if (!offerId) {
         showMessage("Please select an offer.");
@@ -338,7 +350,7 @@ form.addEventListener("submit", async event => {
     setLoading(true, "Creating Order...");
 
     try {
-        // STEP 1: Create the order.
+        // STEP 1: Create order.
         const created = await createOrder(offerId, phone);
 
         if (!created.order || !created.order.id) {
@@ -347,19 +359,17 @@ form.addEventListener("submit", async event => {
             );
         }
 
-        const order = {
+        activeOrder = {
             id: created.order.id,
             order_number: created.order.order_number,
             amount: Number(created.order.total_amount),
             phone: phone
         };
 
-        activeOrder = order;
-
-        // STEP 2: Send M-PESA prompt.
+        // STEP 2: Send STK Push.
         setLoading(true, "Sending M-PESA Prompt...");
 
-        await startPayment(order);
+        await startPayment(activeOrder);
 
     } catch (error) {
         console.error(error);
@@ -367,13 +377,14 @@ form.addEventListener("submit", async event => {
         showMessage(
             "NOTICE\n\n" +
             error.message +
-            "\n\nIf an order was already created, check its status before creating another order."
+            "\n\nIf an order was already created, do not create another one until its status has been checked."
         );
 
-        // Keep the order available if it was already created.
-        // Do not automatically create another payment request.
-        if (activeOrder && paymentRequestSent) {
-            submitButton.textContent = "Check Payment Status";
+        if (activeOrder) {
+            submitButton.textContent =
+                paymentRequestSent
+                    ? "Check Payment Status"
+                    : "Order Created - Contact Support";
         }
 
     } finally {
@@ -385,7 +396,7 @@ form.addEventListener("submit", async event => {
     }
 });
 
-// Read the category selected from the homepage URL.
+// Automatically select the category from the homepage link.
 const urlCategory = new URLSearchParams(
     window.location.search
 ).get("category");
